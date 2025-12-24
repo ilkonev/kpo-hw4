@@ -1,0 +1,24 @@
+{
+  "SwaggerEndPoints": [
+    {
+      "Key": "orders",
+      "Config": [
+        {
+          "Name": "Orders Service",
+          "Version": "v1",
+          "Url": "http://orders-service:80/swagger/v1/swagger.json"
+        }
+      ]
+    },
+    {
+      "Key": "payments",
+      "Config": [
+        {
+          "Name": "Payments Service",
+          "Version": "v1",
+          "Url": "http://payments-service:80/swagger/v1/swagger.json"
+        }
+      ]
+    }
+  ]
+}

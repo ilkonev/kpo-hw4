@@ -1,0 +1,48 @@
+# Build outputs
+**/bin/
+**/obj/
+**/out/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Docker volumes
+docker-volumes/
+
+# Node modules
+node_modules/
+
+# Database files
+*.db
+*.sqlite
+
+# Test results
+TestResults/
+*.trx
+
+# Rider
+.idea/
+*.sln.DotSettings.user
+
+# User-specific files
+*.user
+*.suo

@@ -1,0 +1,135 @@
+version: '3.8'
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: kpo-hw4-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - kpo-hw4-network
+
+  orders-db:
+    image: postgres:15-alpine
+    container_name: kpo-hw4-orders-db
+    environment:
+      POSTGRES_DB: ordersdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - orders_db_data:/var/lib/postgresql/data
+    networks:
+      - kpo-hw4-network
+
+  payments-db:
+    image: postgres:15-alpine
+    container_name: kpo-hw4-payments-db
+    environment:
+      POSTGRES_DB: paymentsdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5434:5432"
+    volumes:
+      - payments_db_data:/var/lib/postgresql/data
+    networks:
+      - kpo-hw4-network
+
+  gateway:
+    build:
+      context: ./src/backend
+      dockerfile: Gateway.Api/Dockerfile
+    container_name: kpo-hw4-gateway
+    ports:
+      - "8080:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://*:80
+    depends_on:
+      orders-service:
+        condition: service_started
+      payments-service:
+        condition: service_started
+      orders-db:
+        condition: service_started
+      payments-db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - kpo-hw4-network
+
+  orders-service:
+    build:
+      context: ./src/backend
+      dockerfile: OrdersService.Api/Dockerfile
+    container_name: kpo-hw4-orders-service
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://*:80
+      - ConnectionStrings__OrdersDb=Host=orders-db;Database=ordersdb;Username=postgres;Password=postgres
+      - RabbitMQ__HostName=rabbitmq
+      - RabbitMQ__UserName=admin
+      - RabbitMQ__Password=admin
+    depends_on:
+      orders-db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - kpo-hw4-network
+
+  payments-service:
+    build:
+      context: ./src/backend
+      dockerfile: PaymentsService.Api/Dockerfile
+    container_name: kpo-hw4-payments-service
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://*:80
+      - ConnectionStrings__PaymentsDb=Host=payments-db;Database=paymentsdb;Username=postgres;Password=postgres
+      - RabbitMQ__HostName=rabbitmq
+      - RabbitMQ__UserName=admin
+      - RabbitMQ__Password=admin
+    depends_on:
+      payments-db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - kpo-hw4-network
+
+  frontend:
+    build:
+      context: ./src/frontend
+      dockerfile: Dockerfile
+    container_name: kpo-hw4-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      gateway:
+        condition: service_started
+    networks:
+      - kpo-hw4-network
+
+volumes:
+  rabbitmq_data:
+  orders_db_data:
+  payments_db_data:
+
+networks:
+  kpo-hw4-network:
+    driver: bridge
